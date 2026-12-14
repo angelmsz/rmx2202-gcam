@@ -14,17 +14,19 @@ Base APK: **AGC 9.2.14 V14.0 (`aweme`)** by BigKaka, pre-configured with an empi
 
 - **1x Main (`Sony IMX682 Qtech`, 4608×3456, f/1.8, No OIS):**
   - Empirical `1/x²`-weighted noise model (`config_pack/rmx2202_imx682.c`) calibrated from real RMX2202 Pro RAW DNGs (`ISO 100–6400`).
-  - `HDR+ Enhanced` + `Spatial RGB` (zero vertical tile seams, zero gallery glitches).
+  - `Wiener` merge (much faster gallery save than Spatial RGB, zero vertical tile seams, zero gallery glitches).
+  - Automatic light-environment detection (`HDR+ auto`: fast ZSL in daylight + Google Auto Night Sight in dark scenes) with uncapped night ISO/exposure for bright, clean low-light shots.
+  - Improved low-light autofocus (`Auto Macro Focus` & `Focus Tracking` disabled, 6 s tap-to-focus lock to prevent dark-scene hunting).
   - Rich, natural daylight colors (factory neutral WB — no orange/yellow tint, true brick/foliage tones, deep blue sky) and higher micro-detail than stock and generic GCam.
-  - Controlled indoor/night ISO (`ISO 800` in `Natural`, `ISO 450` in `Noche`) with clean shadows and faster shutter than generic GCam ports to avoid hand-shake blur on a non-OIS sensor.
 - **Selfie (`Sony IMX471 Sunny`, 2304×1728, f/2.5, Fixed Focus):**
-  - Working true `HDR+ Enhanced` (`RAW16 + Wiener`), crisp detail, zero blown highlights, natural skin tones.
+  - Working true 10–12 frame `HDR+ Enhanced` (`RAW16 + Spatial RGB + Pixel 5 Qualcomm model + Shasta OFF + IMX471 noise model`), crisp micro-detail, zero blown highlights, natural skin tones in indoor/low-light.
+  - Misaligned Pixel punch-hole ring animation removed cleanly.
 - **Clean, minimal UX:**
   - Stripped extra modder clutter from the viewfinder (`AWB`, `Watermark`, `Grayscale`, `LUT`, `Curves`, `ColorMix`, `Aperture`, `Load Configs`) and Settings (`Global`, `Lens Settings`, `Lib Patcher`, `Watermark`, `Custom Files`, `Experimental`, `About/Donate`, `Device Info`).
   - Zero slow GPU post-processing overhead (`0 ms` extra JPEG re-encode), debug log writing disabled, Q97 JPEG.
 - **3 Simple Switchable Profiles** (top-right icon):
-  1. **`Natural`** *(default)* — Best everyday quality (`12 frames` HDR+ Enhanced, balanced vibrant colors, clean indoor `ISO 800`).
-  2. **`Noche`** — Maximum night/low-light cleanliness (`18 frames` HDR+ Enhanced, `ISO 450` cap, extra chroma/luma denoise).
+  1. **`Natural`** *(default)* — Automatic day/indoor/night detection (`ZSL` + `Auto Night Sight`, balanced vibrant colors).
+  2. **`Noche`** — Maximum night/low-light cleanliness (`14–20 frames` uncapped HDR+/Night Sight, extra chroma/luma denoise).
   3. **`Rapido`** — Instant ZSL capture (`~0.5 s` in gallery) for moving subjects/action.
 
 ---
@@ -57,8 +59,8 @@ On stock non-root Realme UI (Android 14), Realme's `/odm/etc/camera/CameraHWConf
 Verify downloads against [`SHA256SUMS.txt`](SHA256SUMS.txt):
 
 ```text
-1529ac81d9167c6d3ba78a100d7ad37783e92cac32502c95d50b52d2c0b588cc  RMX2202_GCam_Port.apk
-f7604a61e82e55d70bc1875a32486ed085d1c10250940d6ef7d1e6bfc66a0426  config_pack/RMX2202_GCam.agc
+8c4e095230448bdc4510aec34c46a4a024914991728ed79b328f657406c586b6  RMX2202_GCam_Port.apk
+873cc7f747f6cdbb72acaf07be11e2ef37542e836c1da69a259c38aac945362a  config_pack/RMX2202_GCam.agc
 393f380f7dcb40b02e8da618f360e071410304fde6a45cae212d9a6716075a65  config_pack/rmx2202_imx682.c
 9600c7779939499fe08838ce70a66ccc6fe1b23f4b24c57938869e3be0bd1e7e  config_pack/rmx2202_hi846.c
 ```

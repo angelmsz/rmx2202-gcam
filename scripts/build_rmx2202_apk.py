@@ -16,7 +16,7 @@ JAVA = ROOT / "tools" / "jdk17" / "jdk-17.0.21.1+2" / "bin" / "java.exe"
 APKTOOL = ROOT / "tools" / "apktool.jar"
 SIGNER = ROOT / "tools" / "uber-apk-signer.jar"
 
-SRC_DEFAULT_AGC = ROOT / "configs" / "profiles" / "RMX2202_V15_Final.agc"
+SRC_DEFAULT_AGC = ROOT / "configs" / "profiles" / "RMX2202_V21_Final.agc"
 SRC_NM_IMX682 = ROOT / "configs" / "noise_models" / "rmx2202_imx682.c"
 SRC_NM_HI846 = ROOT / "configs" / "noise_models" / "rmx2202_hi846.c"
 
@@ -131,7 +131,7 @@ SEEDER_SMALI = r""".class public Lcom/rmx2202/RmX2202Seeder;
 
     new-instance v1, Ljava/io/File;
 
-    const-string v2, "rmx2202_seeded_v15"
+    const-string v2, "rmx2202_seeded_v21"
 
     invoke-direct {v1, v0, v2}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
 
@@ -460,6 +460,26 @@ def patch_clean_ui() -> None:
     pref_path.write_text(pref, encoding="utf-8")
 
 
+def patch_disable_front_cutout_anim() -> None:
+    """Disable misaligned Pixel front punch-hole ring animation."""
+    targets = (
+        DEC / "smali_classes3" / "com" / "google" / "android" / "apps" / "camera" / "ui" / "views" / "FrontLensIndicatorOverlay.smali",
+        DEC / "smali_classes3" / "com" / "google" / "android" / "apps" / "camera" / "ui" / "views" / "CutoutBar.smali",
+    )
+    pattern = re.compile(
+        r"(\.method protected final onDraw\(Landroid/graphics/Canvas;\)V\n)(.*?)(\n\.end method)",
+        re.DOTALL,
+    )
+    for smali_path in targets:
+        text = smali_path.read_text(encoding="utf-8")
+        if ".locals 0\n\n    return-void" in text and "Canvas;)V\n    .locals 0\n\n    return-void" in text:
+            continue
+        if not pattern.search(text):
+            raise RuntimeError(f"Could not find onDraw(Canvas) in {smali_path}")
+        new_text = pattern.sub(r"\1    .locals 0\n\n    return-void\3", text, count=1)
+        smali_path.write_text(new_text, encoding="utf-8")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build patched RMX2202_GCam_Port.apk")
     parser.add_argument("--package", required=True, help="Target Android package name")
@@ -472,6 +492,7 @@ def main() -> int:
     patch_camera_app()
     patch_manifest(args.package)
     patch_clean_ui()
+    patch_disable_front_cutout_anim()
     out_path = Path(args.out)
     if not out_path.is_absolute():
         out_path = ROOT / out_path

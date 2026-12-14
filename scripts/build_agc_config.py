@@ -20,8 +20,8 @@ from typing import Dict, List
 ROOT = Path(__file__).resolve().parents[1]
 BASE_AGC = ROOT / "configs" / "profiles" / "base_agc92_v14.agc"
 CALIBRATION_JSON = ROOT / "configs" / "noise_models" / "calibration_report.json"
-OUT_AGC = ROOT / "configs" / "profiles" / "RMX2202_V15_Final.agc"
-OUT_SUMMARY = ROOT / "configs" / "profiles" / "RMX2202_V15_Final_summary.md"
+OUT_AGC = ROOT / "configs" / "profiles" / "RMX2202_V21_Final.agc"
+OUT_SUMMARY = ROOT / "configs" / "profiles" / "RMX2202_V21_Final_summary.md"
 
 # Verified via AGC9.2.14_V14.0_aweme.apk GetFilteredCameraIDs [0, 2, 3, 1]:
 # auxKey -> camera metadata
@@ -38,7 +38,7 @@ LENSES: Dict[int, Dict[str, str]] = {
         "shasta": "0",            # 0 => Default
         "upscale": "0",           # Off
         "opmode_photo": "0",      # Auto
-        "merge": "4",             # 4 => Merge 3 (Spatial RGB: zero Sabre vertical tile seams on IMX682!)
+        "merge": "1",             # 1 => Merge 0 (Wiener: ~3x faster than Spatial RGB, zero Sabre sky seams)
         "raw_format": "0",        # Auto (RAW10)
     },
     1: {
@@ -76,15 +76,16 @@ LENSES: Dict[int, Dict[str, str]] = {
         "name": "Front",
         "short": "1x",
         "sensor": "Sony IMX471 Sunny (2304x1728, f/2.5, Fixed Focus, No OIS)",
-        "noise_model": "36",      # 36. IMX471 - OnePlus9Pro
+        "model": "13",            # 13 => Pixel 5 (Redfin, Qualcomm-native; prevents Pixel 7 Pro Tensor SIGSEGV on Front)
+        "noise_model": "36",      # 36 => IMX471 - OnePlus9Pro (calibrated for IMX471 high-ISO noise)
         "awb": "20",              # 20. Sony IMX471
         "color_transform": "0",   # 0 => System (natural factory RMX2202 IMX471 skin tones)
-        "lens_logic": "2",        # 2 => Front Regular
-        "shasta": "0",            # 0 => Default
+        "lens_logic": "0",        # 0 => Auto (stock AGC 9.2 default)
+        "shasta": "-1",           # OFF (prevents low-light SIGSEGV on IMX471)
         "upscale": "0",           # OFF (prevents IMX471 capture hang)
         "opmode_photo": "0",      # Auto
-        "merge": "1",             # 1 => Merge 0 (Wiener: fast & reliable HDR+ on fixed-focus IMX471)
-        "raw_format": "32",       # 32 => RAW16 (fixes selfie capture saving)
+        "merge": "4",             # 4 => Merge 3 (Spatial RGB: crash-free in low light & accurate BGGR color)
+        "raw_format": "32",       # 32 => RAW16 (unlocks real multi-frame HDR+ on IMX471)
     },
 }
 
@@ -95,14 +96,14 @@ PROFILES: List[Dict[str, object]] = [
     {
         "idx": 0,
         "title": "Natural",
-        "desc": "Maxima calidad V11 sin lineas (12 frames HDRE + Spatial RGB, 0ms post-GPU): color vivo fiel, cielo azul e interior limpio.",
+        "desc": "Deteccion automatica dia/interior/noche (ZSL + Auto Night Sight, Wiener rapido y cero cortes).",
         "lenses": {
             0: {
                 "lib_sharpness_a_key": "1.10",
-                "lib_luma_a_key": "0.94",
-                "lib_chroma_a_key": "1.32",
-                "lib_spatial_a_key": "0.92",
-                "lib_temporal_a_key": "1.14",
+                "lib_luma_a_key": "1.02",
+                "lib_chroma_a_key": "1.38",
+                "lib_spatial_a_key": "0.98",
+                "lib_temporal_a_key": "1.18",
                 "lib_enable_color_key": "1",
                 "lib_pref_satcct_key": "1.07",
                 "lib_pref_satcct_r_key": "1.02",
@@ -110,8 +111,7 @@ PROFILES: List[Dict[str, object]] = [
                 "lib_pref_satcct_b_key": "1.06",
                 "lib_pref_satcct_y_key": "0.96",
                 "lib_pref_satcct_c_key": "1.03",
-                "lib_iso_key": "800",
-                "pref_camera_hdr_plus_override_key": "on",
+                "pref_camera_hdr_plus_override_key": "auto",
                 "lib_gpu_vibrance_key": "1.2",
                 "lib_gpu_saturation_key": "1.0",
                 "lib_gpu_contrast_key": "1.0",
@@ -180,19 +180,19 @@ PROFILES: List[Dict[str, object]] = [
                 "lib_shasta_max_exp_ms_key": "0.0",
             },
             3: {
-                "lib_sharpness_a_key": "0.86",
-                "lib_luma_a_key": "0.98",
-                "lib_chroma_a_key": "1.25",
-                "lib_spatial_a_key": "0.95",
-                "lib_temporal_a_key": "1.08",
+                "lib_sharpness_a_key": "0.94",
+                "lib_luma_a_key": "1.08",
+                "lib_chroma_a_key": "1.38",
+                "lib_spatial_a_key": "1.04",
+                "lib_temporal_a_key": "1.18",
                 "lib_enable_color_key": "1",
-                "lib_pref_satcct_key": "1.04",
+                "lib_pref_satcct_key": "1.03",
                 "lib_pref_satcct_r_key": "0.99",
-                "lib_pref_satcct_g_key": "1.01",
-                "lib_pref_satcct_b_key": "1.03",
-                "lib_pref_satcct_y_key": "0.95",
-                "lib_pref_satcct_c_key": "1.02",
-                "pref_camera_hdr_plus_override_key": "auto",
+                "lib_pref_satcct_g_key": "1.00",
+                "lib_pref_satcct_b_key": "1.02",
+                "lib_pref_satcct_y_key": "0.96",
+                "lib_pref_satcct_c_key": "1.01",
+                "pref_camera_hdr_plus_override_key": "on",
                 "lib_gpu_vibrance_key": "1.2",
                 "lib_gpu_saturation_key": "1.0",
                 "lib_gpu_contrast_key": "1.0",
@@ -200,7 +200,7 @@ PROFILES: List[Dict[str, object]] = [
                 "lib_gpu_highlights_key": "1.0",
                 "lib_gpu_shadows_key": "0",
                 "lib_gpu_sharpness_key": "0",
-                "lib_pref_frame_count_key": "9",
+                "lib_pref_frame_count_key": "10",
                 "lib_pref_frame_count_ns_key": "14",
                 "lib_pref_frame_count_zsl_key": "9",
                 "lib_max_exp_ms_key": "0.0",
@@ -211,14 +211,14 @@ PROFILES: List[Dict[str, object]] = [
     {
         "idx": 1,
         "title": "Noche",
-        "desc": "Maxima limpieza en noche e interior oscuro: tope ISO 450 + 16 frames HDRE y denoise calibrado.",
+        "desc": "Noche luminosa y limpia sin recortar ISO ni exposicion: HDRE/Night Sight libre + 14-20 frames y denoise calibrado.",
         "lenses": {
             0: {
-                "lib_sharpness_a_key": "0.96",
-                "lib_luma_a_key": "1.18",
-                "lib_chroma_a_key": "1.50",
-                "lib_spatial_a_key": "1.12",
-                "lib_temporal_a_key": "1.28",
+                "lib_sharpness_a_key": "0.98",
+                "lib_luma_a_key": "1.16",
+                "lib_chroma_a_key": "1.48",
+                "lib_spatial_a_key": "1.10",
+                "lib_temporal_a_key": "1.26",
                 "lib_enable_color_key": "1",
                 "lib_pref_satcct_key": "1.06",
                 "lib_pref_satcct_r_key": "1.00",
@@ -226,7 +226,6 @@ PROFILES: List[Dict[str, object]] = [
                 "lib_pref_satcct_b_key": "1.04",
                 "lib_pref_satcct_y_key": "0.94",
                 "lib_pref_satcct_c_key": "1.03",
-                "lib_iso_key": "450",
                 "pref_camera_hdr_plus_override_key": "on",
                 "lib_gpu_vibrance_key": "1.2",
                 "lib_gpu_saturation_key": "1.0",
@@ -235,11 +234,11 @@ PROFILES: List[Dict[str, object]] = [
                 "lib_gpu_highlights_key": "1.0",
                 "lib_gpu_shadows_key": "0",
                 "lib_gpu_sharpness_key": "0",
-                "lib_pref_frame_count_key": "18",
-                "lib_pref_frame_count_ns_key": "22",
+                "lib_pref_frame_count_key": "14",
+                "lib_pref_frame_count_ns_key": "20",
                 "lib_pref_frame_count_zsl_key": "10",
-                "lib_max_exp_ms_key": "125.0",
-                "lib_shasta_max_exp_ms_key": "125.0",
+                "lib_max_exp_ms_key": "0.0",
+                "lib_shasta_max_exp_ms_key": "0.0",
             },
             1: {
                 "lib_sharpness_a_key": "0.92",
@@ -265,8 +264,8 @@ PROFILES: List[Dict[str, object]] = [
                 "lib_pref_frame_count_key": "9",
                 "lib_pref_frame_count_ns_key": "20",
                 "lib_pref_frame_count_zsl_key": "9",
-                "lib_max_exp_ms_key": "125.0",
-                "lib_shasta_max_exp_ms_key": "125.0",
+                "lib_max_exp_ms_key": "0.0",
+                "lib_shasta_max_exp_ms_key": "0.0",
             },
             2: {
                 "lib_sharpness_a_key": "0.85",
@@ -292,23 +291,23 @@ PROFILES: List[Dict[str, object]] = [
                 "lib_pref_frame_count_key": "12",
                 "lib_pref_frame_count_ns_key": "15",
                 "lib_pref_frame_count_zsl_key": "7",
-                "lib_max_exp_ms_key": "125.0",
-                "lib_shasta_max_exp_ms_key": "125.0",
+                "lib_max_exp_ms_key": "0.0",
+                "lib_shasta_max_exp_ms_key": "0.0",
             },
             3: {
-                "lib_sharpness_a_key": "0.82",
-                "lib_luma_a_key": "1.12",
-                "lib_chroma_a_key": "1.35",
-                "lib_spatial_a_key": "1.08",
-                "lib_temporal_a_key": "1.20",
+                "lib_sharpness_a_key": "0.88",
+                "lib_luma_a_key": "1.16",
+                "lib_chroma_a_key": "1.45",
+                "lib_spatial_a_key": "1.10",
+                "lib_temporal_a_key": "1.24",
                 "lib_enable_color_key": "1",
-                "lib_pref_satcct_key": "1.04",
+                "lib_pref_satcct_key": "1.03",
                 "lib_pref_satcct_r_key": "0.99",
-                "lib_pref_satcct_g_key": "1.01",
-                "lib_pref_satcct_b_key": "1.03",
-                "lib_pref_satcct_y_key": "0.95",
-                "lib_pref_satcct_c_key": "1.02",
-                "pref_camera_hdr_plus_override_key": "auto",
+                "lib_pref_satcct_g_key": "1.00",
+                "lib_pref_satcct_b_key": "1.02",
+                "lib_pref_satcct_y_key": "0.96",
+                "lib_pref_satcct_c_key": "1.01",
+                "pref_camera_hdr_plus_override_key": "on",
                 "lib_gpu_vibrance_key": "1.2",
                 "lib_gpu_saturation_key": "1.0",
                 "lib_gpu_contrast_key": "1.0",
@@ -319,8 +318,8 @@ PROFILES: List[Dict[str, object]] = [
                 "lib_pref_frame_count_key": "12",
                 "lib_pref_frame_count_ns_key": "16",
                 "lib_pref_frame_count_zsl_key": "10",
-                "lib_max_exp_ms_key": "125.0",
-                "lib_shasta_max_exp_ms_key": "125.0",
+                "lib_max_exp_ms_key": "0.0",
+                "lib_shasta_max_exp_ms_key": "0.0",
             },
         },
     },
@@ -411,19 +410,19 @@ PROFILES: List[Dict[str, object]] = [
                 "lib_shasta_max_exp_ms_key": "40.0",
             },
             3: {
-                "lib_sharpness_a_key": "0.75",
-                "lib_luma_a_key": "1.00",
-                "lib_chroma_a_key": "1.25",
-                "lib_spatial_a_key": "0.95",
-                "lib_temporal_a_key": "1.05",
+                "lib_sharpness_a_key": "0.88",
+                "lib_luma_a_key": "1.04",
+                "lib_chroma_a_key": "1.32",
+                "lib_spatial_a_key": "1.00",
+                "lib_temporal_a_key": "1.12",
                 "lib_enable_color_key": "1",
-                "lib_pref_satcct_key": "1.04",
+                "lib_pref_satcct_key": "1.03",
                 "lib_pref_satcct_r_key": "0.99",
-                "lib_pref_satcct_g_key": "1.01",
-                "lib_pref_satcct_b_key": "1.03",
+                "lib_pref_satcct_g_key": "1.00",
+                "lib_pref_satcct_b_key": "1.02",
                 "lib_pref_satcct_y_key": "0.96",
-                "lib_pref_satcct_c_key": "1.02",
-                "pref_camera_hdr_plus_override_key": "auto",
+                "lib_pref_satcct_c_key": "1.01",
+                "pref_camera_hdr_plus_override_key": "on",
                 "lib_gpu_vibrance_key": "1.2",
                 "lib_gpu_saturation_key": "1.0",
                 "lib_gpu_contrast_key": "1.0",
@@ -526,13 +525,13 @@ def build_config() -> tuple[ET.ElementTree, dict]:
         "pref_device_key": "13",                  # Pixel 5 (Redfin, Qualcomm-native)
         "pref_model_key": "19",                   # Pixel 7 Pro (Cheetah, zero EdgeTPU errors)
         "lib_pref_model_key": "19",
-        "pref_merge_key": "4",                    # 3 (Spatial RGB: zero vertical tile seams on IMX682)
+        "pref_merge_key": "1",                    # 0 (Wiener: ~3x faster than Spatial RGB, zero Sabre sky seams)
         "pref_ois_key": "1",                      # 1 => OFF (CRITICAL: 0 is AUTO, 1 is OFF)
         "pref_ois_data_key": "1",                 # 1 => OFF
         "pref_shasta_key": "0",                   # 0 => Default (avoids shastaForced: true)
         "pref_gcam_lens_logic_key": "1",          # Rear Regular
         "pref_camera_resolution": "full",         # Full 4:3 FOV (avoids 16:9 UW crop)
-        "pref_camera_hdr_plus_key": "on",         # HDR+ Enhanced on 1x (0.6x auto-switches to ZSL via override)
+        "pref_camera_hdr_plus_key": "auto",       # Enables ZSL in daylight + Google Auto Night Sight in dark scenes
         "pref_camera_picturesize_back_key": "4608x3456",
         "pref_camera_picturesize_front_key": "2304x1728",
         "pref_qjpg_key": "97",
@@ -570,12 +569,13 @@ def build_config() -> tuple[ET.ElementTree, dict]:
     # 2. Per-lens settings (_0 .. _3)
     for aux_key, lens in LENSES.items():
         s = f"_{aux_key}"
+        lens_model = lens.get("model", "19")
         updates.update({
             f"pref_lens_title_key{s}": lens["name"],
             f"pref_lens_title_short_key{s}": lens["short"],
             f"pref_device_key{s}": "13",
-            f"pref_model_key{s}": "19",
-            f"lib_pref_model_key{s}": "19",
+            f"pref_model_key{s}": lens_model,
+            f"lib_pref_model_key{s}": lens_model,
             f"pref_merge_key{s}": lens["merge"],
             f"pref_ois_key{s}": "1",              # OFF
             f"pref_ois_data_key{s}": "1",         # OFF
@@ -633,7 +633,7 @@ def build_config() -> tuple[ET.ElementTree, dict]:
                     raise ValueError(f"Attempted to set numeric value on HEX libpatcher key: {base_k}")
 
             updates[f"lib_profile_title_key{psuf}"] = str(prof["title"])
-            updates[f"lib_pref_model_key{psuf}"] = "19"
+            updates[f"lib_pref_model_key{psuf}"] = lens_model
             updates[f"lib_pref_noise_model_key{psuf}"] = lens["noise_model"]
             updates[f"lib_pref_awb_key{psuf}"] = lens["awb"]
             updates[f"lib_pref_color_transform_key{psuf}"] = lens["color_transform"]
@@ -645,6 +645,11 @@ def build_config() -> tuple[ET.ElementTree, dict]:
 
     for k, v in updates.items():
         set_pref_string(root, k, v)
+
+    # Reduce low-light AF hunting: disable Auto Macro Focus & ML Focus Tracking, lock tap-to-focus 6s
+    set_pref_string(root, "pref_enable_auto_taxi_key", "0")
+    set_pref_string(root, "pref_track_focus_key", "0")
+    set_pref_string(root, "pref_focus_lock_time_key", "6")
 
     # Native boolean / int SharedPreferences must NOT be written as <string>
     # AWB OFF by default => uses RMX2202's factory Qtech IMX682 / Sunny HI846 HAL AWB (zero orange daylight cast!)
@@ -703,10 +708,11 @@ def verify_agc(agc_path: Path, hex_keys: set[str]) -> None:
     # Mandatory assertions
     assert seen.get("pref_ois_key") == "1", f"pref_ois_key={seen.get('pref_ois_key')}"
     assert seen.get("pref_ois_data_key") == "1", f"pref_ois_data_key={seen.get('pref_ois_data_key')}"
-    assert seen.get("pref_camera_hdr_plus_key") == "on", (
+    assert seen.get("pref_camera_hdr_plus_key") == "auto", (
         f"pref_camera_hdr_plus_key={seen.get('pref_camera_hdr_plus_key')}"
     )
-    assert seen.get("pref_camera_hdr_plus_override_key_p0_0") == "on"
+    assert seen.get("pref_camera_hdr_plus_override_key_p0_0") == "auto"
+    assert seen.get("pref_camera_hdr_plus_override_key_p1_0") == "on"
     assert seen.get("pref_camera_hdr_plus_override_key_p0_1") == "hdrnet"
     assert seen.get("pref_camera_hdr_plus_override_key_p1_1") == "on"
     assert seen.get("pref_camera_hdr_plus_override_key_p2_1") == "auto"
@@ -749,7 +755,8 @@ def verify_agc(agc_path: Path, hex_keys: set[str]) -> None:
         assert seen.get(f"pref_merge_key{s}") == LENSES[aux]["merge"], f"pref_merge_key{s} mismatch"
         assert seen.get(f"pref_raw_key{s}") == LENSES[aux]["raw_format"], f"pref_raw_key{s} mismatch"
         assert seen.get(f"pref_device_key{s}") == "13", f"pref_device_key{s} != 13"
-        assert seen.get(f"pref_model_key{s}") == "19", f"pref_model_key{s} != 19"
+        expected_model = LENSES[aux].get("model", "19")
+        assert seen.get(f"pref_model_key{s}") == expected_model, f"pref_model_key{s} != {expected_model}"
         for p in range(len(PROFILES)):
             ps = f"_p{p}{s}"
             assert ":" not in str(PROFILES[p]["title"]), f"Profile title has ':': {PROFILES[p]['title']}"
@@ -780,17 +787,29 @@ def verify_agc(agc_path: Path, hex_keys: set[str]) -> None:
         for p in range(len(PROFILES), 12):
             assert seen.get(f"lib_profile_show_key_p{p}{s}") == "1"
 
-    assert seen.get("lib_iso_key_p0_0") == "800"
-    assert seen.get("lib_iso_key_p1_0") == "450"
+    assert "lib_iso_key_p0_0" not in seen, f"lib_iso_key_p0_0 must be unset, got {seen.get('lib_iso_key_p0_0')!r}"
+    assert "lib_iso_key_p1_0" not in seen, f"lib_iso_key_p1_0 must be unset, got {seen.get('lib_iso_key_p1_0')!r}"
+    assert "lib_iso_key_p2_0" not in seen, f"lib_iso_key_p2_0 must be unset, got {seen.get('lib_iso_key_p2_0')!r}"
+    assert seen.get("lib_max_exp_ms_key_p1_0") == "0.0"
     assert seen.get("lib_pref_satcct_key_p0_0") == "1.07"
     assert seen.get("lib_pref_satcct_g_key_p0_0") == "1.02"
     assert seen.get("lib_pref_satcct_y_key_p0_0") == "0.96"
     assert seen.get("lib_pref_frame_count_key_p0_0") == "12"
-    assert seen.get("pref_merge_key_0") == "4"
+    assert seen.get("lib_pref_frame_count_zsl_key_p0_0") == "9"
+    assert seen.get("pref_merge_key_0") == "1"
     assert seen.get("pref_raw_key_1") == "0"
     assert seen.get("pref_raw_key_3") == "32"
-    assert seen.get("pref_camera_hdr_plus_override_key_p0_3") == "auto"
-    assert seen.get("pref_camera_hdr_plus_override_key_p1_3") == "auto"
+    assert seen.get("pref_merge_key_3") == "4"
+    assert seen.get("pref_shasta_key_3") == "-1"
+    assert seen.get("pref_model_key_3") == "13"
+    assert seen.get("lib_pref_model_key_p0_3") == "13"
+    assert seen.get("pref_noise_model_key_3") == "36"
+    assert seen.get("pref_camera_hdr_plus_override_key_p0_3") == "on"
+    assert seen.get("pref_camera_hdr_plus_override_key_p1_3") == "on"
+    assert seen.get("pref_camera_hdr_plus_override_key_p2_3") == "on"
+    assert seen.get("pref_enable_auto_taxi_key") == "0"
+    assert seen.get("pref_track_focus_key") == "0"
+    assert seen.get("pref_focus_lock_time_key") == "6"
     assert seen.get("pref_upscale_key_3") == "0"
 
     # Confirm no hex key base was overwritten with a decimal string
