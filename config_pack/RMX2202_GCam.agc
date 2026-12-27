@@ -1098,7 +1098,7 @@
     <string name="lib_pref_color_transform_key_3">0</string>
     <string name="pref_upscale_key_3">0</string>
     <string name="pref_opmode_photo_key_3">0</string>
-    <string name="pref_black_level_key_3">0</string>
+    <string name="pref_black_level_key_3">-1</string>
     <string name="pref_raw_key_3">32</string>
     <string name="patch_profile_key_3">0</string>
     <string name="pref_frame_count_key_3">9</string>
@@ -1219,4 +1219,8 @@
     <string name="pref_track_focus_key">0</string>
     <boolean name="pref_awb_switch_key" value="false" />
     <int name="c2api.distortion_correction_mode" value="0" />
+    <string name="black_level_0_key_3">63.3</string>
+    <string name="black_level_1_key_3">63.5</string>
+    <string name="black_level_2_key_3">63.5</string>
+    <string name="black_level_3_key_3">64</string>
 </map>

@@ -21,6 +21,9 @@ Base APK: **AGC 9.2.14 V14.0 (`aweme`)** by BigKaka, pre-configured with an empi
 - **Selfie (`Sony IMX471 Sunny`, 2304×1728, f/2.5, Fixed Focus):**
   - Working true 10–12 frame `HDR+ Enhanced` (`RAW16 + Spatial RGB + Pixel 5 Qualcomm model + Shasta OFF + IMX471 noise model`), crisp micro-detail, zero blown highlights, natural skin tones in indoor/low-light.
   - Misaligned Pixel punch-hole ring animation removed cleanly.
+  - Per-channel black level for the front sensor: removes the purple tint in shadows.
+- **Smoother shooting:**
+  - Early thumbnail from the HDR+ preview, final photo pass moved off the UI thread, no unnecessary full-size decode after each shot, and a softer shutter blink.
 - **Clean, minimal UX:**
   - Stripped extra modder clutter from the viewfinder (`AWB`, `Watermark`, `Grayscale`, `LUT`, `Curves`, `ColorMix`, `Aperture`, `Load Configs`) and Settings (`Global`, `Lens Settings`, `Lib Patcher`, `Watermark`, `Custom Files`, `Experimental`, `About/Donate`, `Device Info`).
   - Zero slow GPU post-processing overhead (`0 ms` extra JPEG re-encode), debug log writing disabled, Q97 JPEG.
@@ -59,8 +62,8 @@ On stock non-root Realme UI (Android 14), Realme's `/odm/etc/camera/CameraHWConf
 Verify downloads against [`SHA256SUMS.txt`](SHA256SUMS.txt):
 
 ```text
-8c4e095230448bdc4510aec34c46a4a024914991728ed79b328f657406c586b6  RMX2202_GCam_Port.apk
-873cc7f747f6cdbb72acaf07be11e2ef37542e836c1da69a259c38aac945362a  config_pack/RMX2202_GCam.agc
+e1779dc7f200db056a84176b39a2673489e1efb9740724ac98fe721c959f5df3  RMX2202_GCam_Port.apk
+8236fea50d1373ad2dd426f21840f423d8adec88fd9a428e110e5bcd67c5e18a  config_pack/RMX2202_GCam.agc
 393f380f7dcb40b02e8da618f360e071410304fde6a45cae212d9a6716075a65  config_pack/rmx2202_imx682.c
 9600c7779939499fe08838ce70a66ccc6fe1b23f4b24c57938869e3be0bd1e7e  config_pack/rmx2202_hi846.c
 ```

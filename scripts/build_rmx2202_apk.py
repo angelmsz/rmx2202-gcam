@@ -131,7 +131,7 @@ SEEDER_SMALI = r""".class public Lcom/rmx2202/RmX2202Seeder;
 
     new-instance v1, Ljava/io/File;
 
-    const-string v2, "rmx2202_seeded_v21"
+    const-string v2, "rmx2202_seeded_v23"
 
     invoke-direct {v1, v0, v2}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
 
@@ -140,6 +140,8 @@ SEEDER_SMALI = r""".class public Lcom/rmx2202/RmX2202Seeder;
     move-result v2
 
     if-eqz v2, :cond_0
+
+    invoke-static {p0, v0}, Lcom/rmx2202/RmX2202Seeder;->applyFrontFixes(Landroid/content/Context;Ljava/io/File;)V
 
     return-void
 
@@ -233,18 +235,351 @@ SEEDER_SMALI = r""".class public Lcom/rmx2202/RmX2202Seeder;
 """
 
 
+PHOTO_WORKER_SMALI = r""".class public Lcom/rmx2202/PhotoWorker;
+.super Ljava/lang/Object;
+
+
+# static fields
+.field private static handler:Landroid/os/Handler;
+
+.field private static thread:Landroid/os/HandlerThread;
+
+
+# direct methods
+.method public constructor <init>()V
+    .locals 0
+
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    return-void
+.end method
+
+.method public static post(Ljava/lang/Runnable;)V
+    .locals 3
+
+    const-class v2, Lcom/rmx2202/PhotoWorker;
+
+    monitor-enter v2
+
+    :try_start_0
+    sget-object v0, Lcom/rmx2202/PhotoWorker;->handler:Landroid/os/Handler;
+
+    if-nez v0, :cond_0
+
+    new-instance v0, Landroid/os/HandlerThread;
+
+    const-string v1, "rmx-photo"
+
+    invoke-direct {v0, v1}, Landroid/os/HandlerThread;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v0}, Landroid/os/HandlerThread;->start()V
+
+    sput-object v0, Lcom/rmx2202/PhotoWorker;->thread:Landroid/os/HandlerThread;
+
+    new-instance v1, Landroid/os/Handler;
+
+    invoke-virtual {v0}, Landroid/os/HandlerThread;->getLooper()Landroid/os/Looper;
+
+    move-result-object v0
+
+    invoke-direct {v1, v0}, Landroid/os/Handler;-><init>(Landroid/os/Looper;)V
+
+    sput-object v1, Lcom/rmx2202/PhotoWorker;->handler:Landroid/os/Handler;
+
+    move-object v0, v1
+
+    :cond_0
+    invoke-virtual {v0, p0}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
+    :try_end_0
+    .catchall {:try_start_0 .. :try_end_0} :catchall_0
+
+    monitor-exit v2
+
+    return-void
+
+    :catchall_0
+    move-exception v0
+
+    monitor-exit v2
+
+    throw v0
+.end method
+
+.method public static finishAndExit(I)V
+    .locals 3
+
+    sget-object v0, Lcom/rmx2202/PhotoWorker;->thread:Landroid/os/HandlerThread;
+
+    if-eqz v0, :cond_0
+
+    :try_start_0
+    invoke-virtual {v0}, Landroid/os/HandlerThread;->quitSafely()Z
+
+    const-wide/16 v1, 0x3a98
+
+    invoke-virtual {v0, v1, v2}, Ljava/lang/Thread;->join(J)V
+    :try_end_0
+    .catch Ljava/lang/InterruptedException; {:try_start_0 .. :try_end_0} :catch_0
+
+    goto :cond_0
+
+    :catch_0
+    move-exception v0
+
+    :cond_0
+    invoke-static {p0}, Ljava/lang/System;->exit(I)V
+
+    return-void
+.end method
+"""
+
+
+def patch_photo_worker() -> None:
+    """Run AGC's post-shot JPEG pass off the UI thread (same calls, same output).
+
+    AGC decodes the full-size photo on the main looper after every shot, which
+    freezes the viewfinder. A single worker keeps shots in order, and the app's
+    self-restart waits for it so a photo is never cut mid-write.
+    """
+    com = DEC / "smali_classes2" / "com"
+    worker = com / "rmx2202" / "PhotoWorker.smali"
+    worker.parent.mkdir(parents=True, exist_ok=True)
+    worker.write_text(PHOTO_WORKER_SMALI, encoding="utf-8")
+
+    def swap(path: Path, old: str, new: str) -> None:
+        text = path.read_text(encoding="utf-8")
+        if new in text:
+            return
+        if text.count(old) != 1:
+            raise RuntimeError(f"Expected exactly one hook point in {path.name}, found {text.count(old)}")
+        path.write_text(text.replace(old, new), encoding="utf-8")
+
+    swap(
+        com / "Globals$1.smali",
+        "    invoke-virtual {v0, v1}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z",
+        "    invoke-static {v1}, Lcom/rmx2202/PhotoWorker;->post(Ljava/lang/Runnable;)V",
+    )
+    swap(
+        com / "Globals.smali",
+        "    invoke-static {v0}, Ljava/lang/System;->exit(I)V",
+        "    invoke-static {v0}, Lcom/rmx2202/PhotoWorker;->finishAndExit(I)V",
+    )
+
+
+def _swap_once(path: Path, old: str, new: str) -> None:
+    """Replace the single occurrence of `old`; no-op if already patched."""
+    text = path.read_text(encoding="utf-8")
+    if new in text:
+        return
+    if text.count(old) != 1:
+        raise RuntimeError(f"Expected exactly one hook point in {path.name}, found {text.count(old)}")
+    path.write_text(text.replace(old, new), encoding="utf-8")
+
+
+def patch_early_thumbnail() -> None:
+    """Show the HDR+ postview as thumbnail instead of waiting for the final JPEG.
+
+    `camera.disable_hdrplus_postview` stays on (it also shapes the camera
+    streams), but the shutter-lag-free path relied on a YUV analysis stream this
+    phone does not provide, so its thumbnail only appeared once the photo was
+    saved. Register the postview listener there as the other HDR+ path does.
+    """
+    head = (
+        "    sget-object v1, Lfoj;->aF:Lfob;\n\n"
+        "    invoke-interface {v0, v1}, Lfoa;->m(Lfob;)Z\n\n"
+        "    move-result v0\n\n"
+    )
+    _swap_once(
+        DEC / "smali" / "hgy.smali",
+        head + "    if-nez v0, :cond_6\n\n    goto :goto_1\n",
+        head + "    goto :goto_1\n",
+    )
+
+
+LAZY_BITMAP_SMALI = """
+# RMX2202: decode the full-size photo only when a filter or watermark needs it.
+.method private rmxLoadBitmap(Z)Landroid/graphics/Bitmap;
+    .locals 2
+
+    if-nez p1, :cond_0
+
+    const-string v0, "pref_photo_watermark_key"
+
+    invoke-static {v0}, Lcom/Utils/Pref;->MenuValue(Ljava/lang/String;)I
+
+    move-result v0
+
+    const/4 v1, 0x1
+
+    if-eq v0, v1, :cond_0
+
+    const/4 v0, 0x0
+
+    return-object v0
+
+    :cond_0
+    iget-object v0, p0, Lcom/agc/util/ImageProcessing;->imgFile:Ljava/lang/String;
+
+    invoke-static {v0}, Lcom/agc/util/ImageUtil;->getBitMap(Ljava/lang/String;)Landroid/graphics/Bitmap;
+
+    move-result-object v0
+
+    iput-object v0, p0, Lcom/agc/util/ImageProcessing;->imgBitmap:Landroid/graphics/Bitmap;
+
+    return-object v0
+.end method
+"""
+
+
+def patch_lazy_photo_decode() -> None:
+    """Skip AGC's full-size decode (and copy) after each shot when nothing uses it."""
+    path = DEC / "smali_classes2" / "com" / "agc" / "util" / "ImageProcessing.smali"
+    field = "Lcom/agc/util/ImageProcessing;->imgBitmap:Landroid/graphics/Bitmap;"
+    quality = "    iput p2, p0, Lcom/agc/util/ImageProcessing;->quality:I\n\n"
+    _swap_once(
+        path,
+        quality
+        + "    invoke-static {p1}, Lcom/agc/util/ImageUtil;->getBitMap(Ljava/lang/String;)Landroid/graphics/Bitmap;\n\n"
+        + "    move-result-object p1\n\n"
+        + f"    iput-object p1, p0, {field}\n\n    return-void\n",
+        quality + "    return-void\n",
+    )
+    _swap_once(
+        path,
+        f"    iget-object v4, v1, {field}\n\n    if-eqz v5, :cond_1a\n",
+        "    invoke-direct {v1, v5}, Lcom/agc/util/ImageProcessing;->rmxLoadBitmap(Z)Landroid/graphics/Bitmap;\n\n"
+        "    move-result-object v4\n\n    if-eqz v5, :cond_1a\n",
+    )
+    text = path.read_text(encoding="utf-8")
+    if "rmxLoadBitmap(Z)Landroid/graphics/Bitmap;\n    .locals" not in text:
+        path.write_text(text.rstrip("\n") + "\n" + LAZY_BITMAP_SMALI, encoding="utf-8")
+
+
+def patch_soft_shutter() -> None:
+    """Softer capture blink: 50 ms dark, 250 ms fade (was 66/166 and felt abrupt)."""
+    path = (
+        DEC / "smali_classes3" / "com" / "google" / "android" / "apps" / "camera"
+        / "ui" / "views" / "CaptureAnimationOverlay.smali"
+    )
+    _swap_once(path, "const-wide/16 v2, 0x42\n", "const-wide/16 v2, 0x32\n")
+    _swap_once(path, "const-wide/16 v2, 0xa6\n", "const-wide/16 v2, 0xfa\n")
+
+
+
 def copy_assets() -> None:
     assets_dir = DEC / "assets"
     assets_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy2(SRC_DEFAULT_AGC, assets_dir / "rmx2202_default.agc")
+    patch_front_profile(assets_dir / "rmx2202_default.agc")
     shutil.copy2(SRC_NM_IMX682, assets_dir / "rmx2202_imx682.c")
     shutil.copy2(SRC_NM_HI846, assets_dir / "rmx2202_hi846.c")
+
+
+# Correcciones solo de la frontal (lente 3): clave -> (valor de V21, valor nuevo).
+# Van en el perfil de fabrica y, si la app ya estaba configurada, se aplican una
+# sola vez y unicamente donde el usuario no habia cambiado el valor de V21.
+# El HAL da negro 63 en los cuatro canales de la frontal (patron de fabrica: 64) y
+# queda residuo rojo y azul en las sombras. Orden de posicion BGGR: B, G, G, R.
+FRONT_FIXES: dict[str, tuple[str, str]] = {
+    "black_level_0_key_3": ("64.0", "63.3"),
+    "black_level_1_key_3": ("64.0", "63.5"),
+    "black_level_2_key_3": ("64.0", "63.5"),
+    "black_level_3_key_3": ("64.0", "64"),
+    "pref_black_level_key_3": ("0", "-1"),
+}
+FRONT_FIXES_MARKER = "rmx2202_front_v26"
+
+
+def front_fixes_smali() -> str:
+    calls = "".join(
+        f"""
+    const-string v2, "{key}"
+
+    const-string v3, "{old}"
+
+    const-string v4, "{new}"
+
+    invoke-interface {{v1, v2, v3}}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v5
+
+    invoke-virtual {{v3, v5}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v5
+
+    if-eqz v5, :skip_{i}
+
+    invoke-interface {{v6, v2, v4}}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    :skip_{i}
+"""
+        for i, (key, (old, new)) in enumerate(FRONT_FIXES.items())
+    )
+    return f"""
+.method private static applyFrontFixes(Landroid/content/Context;Ljava/io/File;)V
+    .locals 7
+
+    :try_start_0
+    new-instance v0, Ljava/io/File;
+
+    const-string v1, "{FRONT_FIXES_MARKER}"
+
+    invoke-direct {{v0, p1, v1}}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+
+    invoke-virtual {{v0}}, Ljava/io/File;->exists()Z
+
+    move-result v1
+
+    if-nez v1, :cond_done
+
+    invoke-static {{p0}}, Landroid/preference/PreferenceManager;->getDefaultSharedPreferences(Landroid/content/Context;)Landroid/content/SharedPreferences;
+
+    move-result-object v1
+
+    invoke-interface {{v1}}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+
+    move-result-object v6
+{calls}
+    invoke-interface {{v6}}, Landroid/content/SharedPreferences$Editor;->commit()Z
+
+    move-result v1
+
+    if-eqz v1, :cond_done
+
+    invoke-virtual {{v0}}, Ljava/io/File;->createNewFile()Z
+    :try_end_0
+    .catch Ljava/lang/Throwable; {{:try_start_0 .. :try_end_0}} :catch_0
+
+    :cond_done
+    return-void
+
+    :catch_0
+    move-exception v0
+
+    return-void
+.end method
+"""
+
+
+def patch_front_profile(agc: Path) -> None:
+    """Write FRONT_FIXES into the bundled profile, for fresh installs."""
+    text = agc.read_text(encoding="utf-8")
+    for key, (old, new) in FRONT_FIXES.items():
+        before = f'<string name="{key}">{old}</string>'
+        after = f'<string name="{key}">{new}</string>'
+        if text.count(before) == 1:
+            text = text.replace(before, after)
+        elif f'name="{key}"' not in text and "</map>" in text:
+            text = text.replace("</map>", f"    {after}\n</map>", 1)
+        else:
+            raise RuntimeError(f"Unexpected value for {key} in {agc.name}")
+    agc.write_text(text, encoding="utf-8")
 
 
 def write_seeder_smali() -> None:
     seeder_path = DEC / "smali_classes2" / "com" / "rmx2202" / "RmX2202Seeder.smali"
     seeder_path.parent.mkdir(parents=True, exist_ok=True)
-    seeder_path.write_text(SEEDER_SMALI, encoding="utf-8")
+    seeder_path.write_text(SEEDER_SMALI + front_fixes_smali(), encoding="utf-8")
 
 
 def patch_signature_check() -> None:
@@ -326,7 +661,7 @@ def build_and_sign(out_apk: Path) -> None:
         text=True,
         encoding="utf-8",
         errors="replace",
-        timeout=600,
+        timeout=1800,
     )
     if r_build.returncode != 0:
         raise RuntimeError(f"apktool b failed ({r_build.returncode}):\n{r_build.stdout}\n{r_build.stderr}")
@@ -337,7 +672,7 @@ def build_and_sign(out_apk: Path) -> None:
         text=True,
         encoding="utf-8",
         errors="replace",
-        timeout=180,
+        timeout=900,
     )
     if r_sign.returncode != 0:
         raise RuntimeError(f"uber-apk-signer failed ({r_sign.returncode}):\n{r_sign.stdout}\n{r_sign.stderr}")
@@ -489,6 +824,10 @@ def main() -> int:
     copy_assets()
     write_seeder_smali()
     patch_signature_check()
+    patch_photo_worker()
+    patch_early_thumbnail()
+    patch_lazy_photo_decode()
+    patch_soft_shutter()
     patch_camera_app()
     patch_manifest(args.package)
     patch_clean_ui()
